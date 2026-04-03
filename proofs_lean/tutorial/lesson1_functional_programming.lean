@@ -440,16 +440,122 @@ def add (n m : Nat) :=
 /- Exercises -/
 /-===========-/
 
-/-
-  1. Define the concept of lists as an inductive data type which is
-     parameterized by the element type.
-  2. Define a function which computes the length of a list as defined in the
-     previous question.
-  3. Define a `map` function for lists as defined in the first question,
-     analogous to the `map_option` function defined in the lesson.
-  4. Define a function which compares two natural numbers for equality.
-  5. Define multiplication of natural numbers.
-  6. Define subtraction of natural numbers. The function should return an
-     `Option Nat` to account for the fact that negative results can't be
-     represented as natural numbers.
--/
+  -- 1. Define the concept of lists as an inductive data type which is
+  --    parameterized by the element type.
+
+inductive InductiveList.{u} (α : Type u) : Type u where
+| base : InductiveList α
+| induct : α → InductiveList α → InductiveList α
+
+-- `α : Type` specifies that `InductiveList` is parameterized by the type `α` which is a `Type (Sort 0)`. Also `InductiveList α` is a type of values, not a type of types (so it's still a `Sort 0` aka a `Type`). If it were `Sort 1` it would classify types. In the induct case, we are taking a value of type `α` and prepending to a value of type `InductiveList α` and returning a value of type `InductiveList α`. Since lists are inductively defined, using postpending in the `induct` constructor would cause recursion to traverse the entire list and add the element at the end.
+
+-- for #3, we make `InductiveList` polymorphic over universes, otherwise InductiveList would only work for types in `Type 0`: inductive InductiveList (α : Type) : Type where ...
+
+def myNatList : InductiveList Nat := InductiveList.induct 1 (InductiveList.induct 2 (InductiveList.induct 3 InductiveList.base))
+
+def myShortNatList : InductiveList Nat := .induct 1 (.induct 2 (.induct 3 .base))
+
+-- I could alias an operator to make this less unwieldy, and define a right-associative infix operator with precedence level 67 (`a :: b :: c` gets parsed as `a:: (b :: c))`). 67 is chosen here because it's higher than most arithmetic operators (`+` or `*` are typically 50 or 60) but lower than function application which is the highest at 1000. So our new `::` can bind tightly without interfering with arithmetic operations, but it won't bind so tightly that it prevents us from writing `f x :: y` without parentheses.
+
+infixr:67 "::" => InductiveList.induct
+
+def myAliasNatList : InductiveList Nat := 1 :: 2 :: 3 :: .base
+
+  -- 2. Define a function which computes the length of a list as defined in the
+  --    previous question.
+
+def length (α : Type) : InductiveList α -> Nat
+| .base => 0
+| .induct _ tail => 1 + length α tail
+
+-- here, we use `_ tail` to represent the rest of the list minus the first element (`_` is a junk variable). Actually, the list constructed by prepending the `_` to a list `tail` is pattern-matched to the given InductiveList input. This way, we recursively add on the length of the tail. Also, Lean infers `tail` is of type `InductiveList` because it knows our input is an `InductiveList` which is an inductive type.
+
+#eval length Nat myNatList -- '3'
+
+-- Lean doesn't automatically infer the type `Nat` from the `myNatList` type because `length` is polymorphic and providing the type `Nat` explicitly avoids ambiguity. At the moment I'm not sure what kinds of complex cases can result in such ambiguity / why you have to explicitly provide this return type for `length`, but let's continue for now. #TODO
+
+  -- 3. Define a `map` function for lists as defined in the first question,
+  --    analogous to the `map_option` function defined in the lesson.
+
+-- def map_option.{u, v} {α : Type u} {β : Type v}
+--   (f : α → β) (o : Option α)
+-- :=
+--   match o with
+--   | none => @none β
+--   | some x => some (f x)
+
+def map_inductive_list.{u, v} {α : Type u} {β : Type v}
+  (f : α → β) (l : InductiveList α) : InductiveList β
+:=
+  match l with
+  | .base => .base
+  | .induct head tail => .induct (f head) (map_inductive_list f tail)
+
+-- btw, this error means there's a universe-level mismatch in my `map_inductive_list` function (I also got the same error for `α`):
+
+-- def map_inductive_list.{u, v} {α : Type u} {β : Type v}
+--   (f : α → β) (l : InductiveList α) : InductiveList β
+-- :=
+--   match l with
+--   | .base => .base
+--   | .induct head tail => .induct (f head) (map_inductive_list f tail)
+
+-- Application type mismatch: The argument
+--   β
+-- has type
+--   Type v
+-- of sort `Type (v + 1)` but is expected to have type
+--   Type
+-- of sort `Type 1` in the application
+--   InductiveList β
+
+-- The issue is because `InductiveList` is defined in `Type`, but `β` is declared as `Type v` and Lean is trying to unify the universes `Type` and `Type 1`. So we need to turn `InductiveList` into a universe-polymorphic inductive type by adding a universe parameter `u` (see comment at #1). #TODO: understand this universe polymorphism stuff better
+
+  -- 4. Define a function which compares two natural numbers for equality.
+
+def comp_nat (x y : Nat) : Bool := if x = y then true else false
+
+def rec_comp_nat (x y : Nat) : Bool :=
+  match x, y with
+  | 0, 0 => true
+  | 0, _ => false
+  | _, 0 => false
+  | Nat.succ x', Nat.succ y' => comp_nat x' y'
+
+-- Here in `rec_comp_nat` the `Nat.succ x'` syntax is itself pattern-matching on the inductive definition of`Nat`s -- this syntax means "match a natural number that is constructed as the successor of some `x'`."
+
+-- In terms of efficiency, `comp_nat` is O(1) and `rec_comp_nat` is O(n).
+
+-- For fun, you could also do this matching `comp_nat` with subtraction, which is safe because the earlier base cases deal with the cases where `x` or `y` are 0. You need the symmetric subtractions because subtraction on  `Nat` in Lean is truncated, i.e. `x - y => 0` if `x ≤ y` and `y - x => 0` if `y ≤ x`. Also, this runtime is still O(n) because of that inductive nature of `Nat` definitions.
+
+def sub_comp_nat (x y : Nat) : Bool :=
+  match x, y with
+  | 0, 0 => true
+  | 0, _ => false
+  | _, 0 => false
+  | _, _ => (x - y = 0) && (y - x = 0)
+
+#eval comp_nat 0 0 -- `true`
+#eval rec_comp_nat 6 7 -- `false`
+#eval sub_comp_nat 20 30 -- `false`
+-- #eval sub_comp_nat -20 -20 -- `failed to synthesize` (because `-20` is not a `Nat`), yay!
+
+  -- 5. Define multiplication of natural numbers.
+
+def mult (a b : Nat) : Nat := a * b
+
+  -- 6. Define subtraction of natural numbers. The function should return an
+  --    `Option Nat` to account for the fact that negative results can't be
+  --    represented as natural numbers.
+
+  def sub (a b : Nat) : OptionNat :=
+    match a, b with
+    | 0, 0 => .some_nat 0
+    | 0, _ => .no_nat
+    | _, 0 => .some_nat a
+    | Nat.succ a', Nat.succ b' => sub a' b'
+
+-- Silly moment: I momentarily thought about matching on `a - b` and then realized that's a circular subtraction definition. Also truncated subtraction would be kind of annoying to deal with.
+
+#eval sub 5 3 -- `OptionNat.some_nat 2`
+#eval sub 3 5 -- `OptionNat.no_nat`
