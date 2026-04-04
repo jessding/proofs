@@ -403,7 +403,18 @@ axiom x : BoolToType (n % 2 == 0)
   -- 1. Explain the differences between parameters and indices. When should you
   --    use one over the other?
 
--- An index is part of the *type* of the dependent type (e.g. `n : Nat` from `Vec α n`). The value of an index is determined by the constructor used to create a value of the dependent type. A parameter isn't part of the type of the dependent type, and it's the same for all *values* of the dependent type. The parameter's value is determined by the argument passed to the dependent type when it's used. We use an index when we want to have different constructors for different values of the index, and we use a parameter when we want to have the same constructors for all values of the parameter.
+-- An index is part of the *type* of the dependent type (e.g. `n : Nat` from `Vec α n`). The value of an index is determined by the constructor used to create a value of the dependent type. A parameter is also part of the type of the dependent type, but it's the same for all *values* of the dependent type. The parameter's value is determined by the argument passed to the dependent type when it's used. We use an index when we want to have different constructors for different values of the index, and we use a parameter when we want to have the same constructors for all values of the parameter.
+
+inductive Vec2 (α : Type) : Nat -> Type where
+  | empty : Vec2 α 0
+  | cons : α -> Vec2 α n -> Vec2 α (n+1)
+
+#check Vec2 Int 0 -- constructed by: empty
+#check Vec2 Int 1 -- constructed by: cons 0 (empty)
+#check Vec2 Int 2 -- constructed by: cons 0 (cons 0 (empty))
+#check Vec2 Int (n+1) -- constructed by: cons 0 (Vec2 Int n)
+
+-- α is fixed for a given Vec2 type: `Int` (parameter), n changes based on constructor: 0, 1, 2, n+1 (index)
 
   -- 2. When pattern matching, how can the expected type vary from branch to
   --    branch?
