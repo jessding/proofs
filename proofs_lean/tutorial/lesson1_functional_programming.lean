@@ -555,7 +555,10 @@ def mult (a b : Nat) : Nat := a * b
     | _, 0 => .some_nat a
     | Nat.succ a', Nat.succ b' => sub a' b'
 
--- Silly moment: I momentarily thought about matching on `a - b` and then realized that's a circular subtraction definition. Also truncated subtraction would be kind of annoying to deal with.
+  def ineq_sub (a b : Nat) : OptionNat :=
+  if a < b then .no_nat else .some_nat (a - b)
+
+-- Silly moment: I momentarily thought about matching on `a - b` and then realized that's a circular subtraction definition. Also truncated subtraction would be kind of annoying to deal with. Actually the `ineq_sub` is more straightforward and intuitive than what I wrote for `sub`, and certainly more efficient.
 
 #eval sub 5 3 -- `OptionNat.some_nat 2`
 #eval sub 3 5 -- `OptionNat.no_nat`
