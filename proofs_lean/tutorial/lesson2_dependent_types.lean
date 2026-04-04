@@ -400,13 +400,46 @@ axiom x : BoolToType (n % 2 == 0)
 /- Exercises -/
 /-===========-/
 
-/-
-  1. Explain the differences between parameters and indices. When should you
-     use one over the other?
-  2. When pattern matching, how can the expected type vary from branch to
-     branch?
-  3. Define a `tail` function which takes a `Vec` and returns a new `Vec` with
-     the contents of the original `Vec` but without the head. It should work
-     with any `Vec` as its input, including the empty `Vec`.
-  4. What is the convoy pattern, and when is it needed?
--/
+  -- 1. Explain the differences between parameters and indices. When should you
+  --    use one over the other?
+
+-- An index is part of the *type* of the dependent type (e.g. `n : Nat` from `Vec α n`). The value of an index is determined by the constructor used to create a value of the dependent type. A parameter isn't part of the type of the dependent type, and it's the same for all *values* of the dependent type. The parameter's value is determined by the argument passed to the dependent type when it's used. We use an index when we want to have different constructors for different values of the index, and we use a parameter when we want to have the same constructors for all values of the parameter.
+
+  -- 2. When pattern matching, how can the expected type vary from branch to
+  --    branch?
+
+-- When pattern matching, the expected type can vary from branch to branch based on the value being matched on. That's what *dependent type system* means: type can depend on value. The type is a first-class concept in the language here, as an object we can directly compare. Lean type narrows by replacing occurrences of the expression being matched with the specific value that it takes in each branch.
+
+  -- 3. Define a `tail` function which takes a `Vec` and returns a new `Vec` with
+  --    the contents of the original `Vec` but without the head. It should work
+  --    with any `Vec` as its input, including the empty `Vec`.
+
+def tail_explicit {α n} (v : Vec α n) : Vec α (n - 1) :=
+  match v with
+  | .empty => Vec.empty
+  | .nonempty _ v2 => v2
+
+-- Here, we don't match on `n` because Lean's type system implicitly infers `n` from `v`, automatically ensuring consistency. This is key feature of dependent type system!
+
+  -- 4. What is the convoy pattern, and when is it needed?
+
+-- axiom n : Nat
+
+-- axiom x : BoolToType (n % 2 == 0)
+
+-- naive pattern matching doesn't work:
+
+-- #check
+--   match n % 2 == 0 with
+--   | true => x + 1
+--   | false => x.length
+
+-- #check
+--   (
+--     match n % 2 == 0 with
+--     | true => fun y => @id Nat y + 1
+--     | false => fun y => y.length
+--     : BoolToType (n % 2 == 0) → Nat
+--   ) x
+
+-- Convoy pattern is used when a type depends on its runtime value, and we want to refine the type based on the value. We use dependent pattern matching to "lift" the runtime value into the compile time type system, or basically construct a function which accepts an arbitrary value of the dependent type, then we immediately call that function on the value we have. Naive pattern matching doesn't work because it doesn't do *type refinement* on the result on each case such that each branch only needs to consider the specific value corresponding to that case.
