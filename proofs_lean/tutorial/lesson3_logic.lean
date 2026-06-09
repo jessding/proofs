@@ -386,12 +386,33 @@ example : ∀ x, (∃ y, 4 * y = x) → (∃ z, 2 * z = x) := by
 /- Exercises -/
 /-===========-/
 
-/-
-  1. Prove `∀ (α β γ : Prop), (α → β) → (α → γ) → α → β ∧ γ` both manually and
-     using tactic mode.
-  2. Prove `∀ (α β : Prop), (α ∧ β) → (α ∨ β)` both manually and using tactic
-     mode.
-  3. Prove `∀ α : Prop, ¬(α ∧ ¬α)` both manually and using tactic mode.
-  4. Prove `∀ α : Prop, ¬¬¬α → ¬α` both manually and using tactic mode.
-  5. Prove `∀ x, x = 0 ∨ ∃ y, y + 1 = x` both manually and using tactic mode.
--/
+
+  -- 1. Prove `∀ (α β γ : Prop), (α → β) → (α → γ) → α → β ∧ γ` both manually and
+  --    using tactic mode.
+
+
+
+  -- 2. Prove `∀ (α β : Prop), (α ∧ β) → (α ∨ β)` both manually and using tactic
+  --    mode.
+
+theorem manual_2 : ∀ (α β : Prop), (α ∧ β) → (α ∨ β) :=
+  fun _ _ h =>
+  match h with
+  | .intro ha _ => .inl ha
+
+theorem tactic_2 : ∀ (α β : Prop), (α ∧ β) → (α ∨ β) := by
+  intro α β h
+  cases h with
+  | intro ha hb =>
+    left
+    assumption
+
+  -- 3. Prove `∀ α : Prop, ¬(α ∧ ¬α)` both manually and using tactic mode.
+
+
+
+  -- 4. Prove `∀ α : Prop, ¬¬¬α → ¬α` both manually and using tactic mode.
+
+
+
+  -- 5. Prove `∀ x, x = 0 ∨ ∃ y, y + 1 = x` both manually and using tactic mode.
